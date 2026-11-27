@@ -78,7 +78,8 @@ while ($true) {
     }
     $apps = Get-Process -Name $Blocked -ErrorAction SilentlyContinue
 
-    if (-not $limitDeadline -and -not $killOn -and $apps -and (Test-TradeLimitHit $now) -and -not (Test-TradesOpen $apps)) {
+    # Only while the cBot is reporting: a stale report can't show whether the last trade really closed.
+    if (-not $limitDeadline -and -not $killOn -and $apps -and (Test-TradeLimitHit $now) -and (Test-Reporting) -and -not (Test-TradesOpen $apps)) {
         $limitDeadline = $now.AddSeconds($LimitCountdownSeconds)
         $limitCount = Get-TradesToday $now
         $null = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$CountdownScript`"",

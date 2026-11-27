@@ -17,6 +17,8 @@ $block = Join-Path $dir 'block.ps1'
 $blockText = Get-Content $block -Raw
 if (-not $blockText.Contains('$LimitCountdownSeconds = 30')) { throw 'block.ps1 has no $LimitCountdownSeconds = 30 to shorten' }
 $blockText.Replace('$LimitCountdownSeconds = 30', '$LimitCountdownSeconds = 5') | Set-Content $block
+# A 5-second startup window, so a stale report can be tested without waiting 3 minutes.
+(Get-Content $trades -Raw).Replace('$StartupSeconds = 180', '$StartupSeconds = 5') | Set-Content $trades
 
 $today = (Get-Date).ToString('yyyy-MM-dd')
 $tradesFile = Join-Path $reports 'trades-1.txt'
@@ -49,9 +51,15 @@ try {
     Assert (-not (Get-Countdown)) '4 trades with one open: no countdown yet'
     Assert ([bool](Get-FakeApp)) '4 trades with one open: app stays open'
 
+    # 2b. The cBot stopped with a trade open (its last report is stale): it can't tell if you're flat, so no countdown.
+    (Get-Item $positionsFile).LastWriteTime = (Get-Date).AddMinutes(-5)
+    Start-Sleep -Seconds 6
+    Assert (-not (Get-Countdown)) '4 trades, cBot stopped with a trade open: no countdown'
+
     # 3. Flat: the countdown shows, and the app is still open during it.
     Set-Content $positionsFile '0'
-    Assert (Wait-Until { Get-Countdown } 6) '4 trades and flat: countdown window shows'
+    # Up to 15 s: the stale report above shows the 10-second "start the cBot" popup, which pauses the loop.
+    Assert (Wait-Until { Get-Countdown } 15) '4 trades and flat: countdown window shows'
     Assert ([bool](Get-FakeApp)) 'app still open while the countdown runs'
 
     # 4. Killing the countdown window doesn't stop the close.

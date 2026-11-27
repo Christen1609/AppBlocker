@@ -123,7 +123,7 @@ powershell -ExecutionPolicy Bypass -File .\tests\run.ps1
 - **`$Blocked` lives in `schedule.ps1`:** both `block.ps1` and `killswitch.ps1` need it.
 - **Trade count comes from cTrader's history, not from watching open trades:** two trades open at once, or a blocker restart, would otherwise be missed. The cBot runs in the Adelaide time zone so `History` close times and "today" match the laptop.
 - **The trade report carries its date:** a file from yesterday counts as 0, and so does a garbled one, so it can never lock cTrader by mistake.
-- **The countdown waits until no trades are open:** the 4th trade must actually be closed. A partial close leaves the position open.
+- **The countdown waits until no trades are open and the cBot is reporting:** the 4th trade must actually be closed, and a stale report can't show that. A partly closed position isn't counted until it fully closes.
 - **`block.ps1` owns the countdown deadline:** the window is only a display, so killing it changes nothing. The limit then reuses the kill switch instead of a new lock.
 - **The cBot's class and project are both `AppBlockerPositions` with no spaces:** cTrader names the data folder after the cBot, and `trades.ps1` looks for that name.
 
@@ -143,8 +143,7 @@ powershell -ExecutionPolicy Bypass -File .\tests\run.ps1
 
 ## Testing so far
 
-On 2026-11-27, `tests
-un.ps1` passed (65 checks), including the new trade limit tests. Report reading: 3 trades doesn't hit the limit, 4 and 5 do, yesterday's file and garbled or empty files count as 0. Countdown window: stays up, can't be closed by a close message, closes itself at 0. End to end with a 5-second countdown: under the limit nothing happens, at 4 with a trade open there's no countdown, once flat the countdown shows with the app still open, killing the window still closes the app at the deadline, a 12-hour lock is saved and logged, a fresh blocker during the lock starts no countdown, and yesterday's 4 trades don't count. The rebuilt cBot compiles with no warnings but hasn't run in cTrader yet.
+On 2026-11-27, `tests\run.ps1` passed (66 checks), including the new trade limit tests. Report reading: 3 trades doesn't hit the limit, 4 and 5 do, yesterday's file and garbled or empty files count as 0. Countdown window: stays up, can't be closed by a close message, closes itself at 0. End to end with a 5-second countdown: under the limit nothing happens, at 4 with a trade open there's no countdown, a stale open-trade report (cBot stopped) starts no countdown, once flat the countdown shows with the app still open, killing the window still closes the app at the deadline, a 12-hour lock is saved and logged, a fresh blocker during the lock starts no countdown, and yesterday's 4 trades don't count. The rebuilt cBot compiles with no warnings but hasn't run in cTrader yet.
 
 On 2026-11-10, `tests\run.ps1` passed (38 checks). Lock timing: on until exactly 12 hours, a second press extends, an earlier press can't shorten, a bad or missing file means no lock, a failed save is reported, and it's 12 real hours across the October 2027 daylight saving change. The kill switch closes a fake app and logs. End to end with a test blocker: the lock closes the app even with a fresh open-trade report, an expired lock lets it run, no rules window shows during a lock, an open one is closed without counting as a failure, and the rules show straight away when the lock ends. The desktop icon runs `killswitch.ps1` hidden with Ctrl+Alt+K. The test copy refuses to run if it still matches the real cTrader or uses the real mutex.
 

@@ -27,9 +27,12 @@ namespace cAlgo.Robots
         {
             Write($"positions-{Account.Number}.txt", Positions.Count.ToString());
 
-            // One trade per position, counted on the day it closed. A partial close and the final close count once.
+            // One trade per position, counted on the day it closed. A partial close and the final close count once,
+            // and a position that's only partly closed doesn't count until it has fully closed.
             var today = Server.Time.Date;
-            var closedToday = History.Where(h => h.ClosingTime.Date == today).Select(h => h.PositionId).Distinct().Count();
+            var stillOpen = Positions.Select(p => p.Id).ToHashSet();
+            var closedToday = History.Where(h => h.ClosingTime.Date == today && !stillOpen.Contains(h.PositionId))
+                .Select(h => h.PositionId).Distinct().Count();
             Write($"trades-{Account.Number}.txt", $"{today:yyyy-MM-dd} {closedToday}");
         }
 
