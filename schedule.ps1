@@ -52,6 +52,9 @@ function Set-RulesRead([datetime]$Time) {
 # Name patterns of the apps to close. Add more here.
 $Blocked = @('*ctrader*')
 
+# Trades a day. Once this many have closed today, cTrader closes after a 30-second countdown and the kill switch locks it.
+$TradeLimit = 4
+
 # Kill switch: one press locks the blocked apps for 12 hours, whatever the schedule says.
 # The end time is kept in UTC, so a daylight saving change doesn't move it. Outside OneDrive, like the rules file.
 $KillHours = 12

@@ -28,3 +28,20 @@ function Test-TradesOpen($Apps) {
     # The cBot needs time to report after cTrader opens, so trust its last report until then.
     return [bool]((Test-JustOpened $Apps) -and ($reports | Where-Object { $_.Open }))
 }
+
+# Trades closed on $Time's date, from the cBot's trades-<account>.txt ("yyyy-MM-dd N").
+# A report from another day, or one that can't be read, counts as 0, so a stale or half-written file never locks cTrader.
+function Get-TradesToday([datetime]$Time) {
+    $today = $Time.ToString('yyyy-MM-dd')
+    $most = 0
+    Get-ChildItem -LiteralPath $ReportDir -Filter 'trades-*.txt' -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+        $date, $count = "$(Get-Content -LiteralPath $_.FullName -ErrorAction SilentlyContinue)".Trim() -split '\s+'
+        $n = 0
+        if ($date -eq $today -and [int]::TryParse("$count", [ref]$n) -and $n -gt $most) { $most = $n }
+    }
+    return $most
+}
+
+function Test-TradeLimitHit([datetime]$Time) {
+    return (Get-TradesToday $Time) -ge $TradeLimit
+}
