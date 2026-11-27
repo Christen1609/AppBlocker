@@ -19,6 +19,11 @@ $PopupFlags = 48 + 4096
 $RulesFailSeconds = 15
 $RulesRetrySeconds = 30
 $RulesMaxFailures = 3
+# Trade limit: once $TradeLimit trades have closed today and none are open, a countdown shows, then the kill switch locks.
+# This loop keeps the deadline, so killing the countdown window doesn't stop it.
+$CountdownScript = Join-Path $PSScriptRoot 'countdown.ps1'
+$LimitCountdownSeconds = 30
+$limitDeadline = $null
 $warned = $false
 $rulesWindow = $null
 $rulesStarted = $null
@@ -72,6 +77,28 @@ while ($true) {
         $rulesWindow = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$RulesScript`""
     }
     $apps = Get-Process -Name $Blocked -ErrorAction SilentlyContinue
+
+    if (-not $limitDeadline -and -not $killOn -and $apps -and (Test-TradeLimitHit $now) -and -not (Test-TradesOpen $apps)) {
+        $limitDeadline = $now.AddSeconds($LimitCountdownSeconds)
+        $limitCount = Get-TradesToday $now
+        $null = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$CountdownScript`"",
+            '-Seconds', $LimitCountdownSeconds, '-Count', $limitCount, '-Limit', $TradeLimit
+    }
+    # Once started, the countdown always ends in the lock, whatever the hours, new trades or the window do.
+    if ($limitDeadline -and $now -ge $limitDeadline) {
+        $limitDeadline = $null
+        $until = Set-KillSwitch $now
+        if ($until) {
+            Add-Content -Path $LogFile -Value "$(Get-Date -Format s)  trade limit reached ($limitCount trades), kill switch on until $($until.ToString('s'))"
+        }
+        else {
+            Add-Content -Path $LogFile -Value "$(Get-Date -Format s)  trade limit reached ($limitCount trades), lock couldn't be saved"
+            $apps | Stop-Process -Force -ErrorAction SilentlyContinue
+        }
+        $killOn = Test-KillOn $now
+        $apps = Get-Process -Name $Blocked -ErrorAction SilentlyContinue
+    }
+
     if (-not $apps) {
         $warned = $false
     }

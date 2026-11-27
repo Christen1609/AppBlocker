@@ -1,4 +1,4 @@
-# Stops the blocker (and any open rules window) and removes it from Windows sign-in.
+# Stops the blocker (and any open rules or countdown window) and removes it from Windows sign-in.
 Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'AppBlocker' -ErrorAction SilentlyContinue
 
 function Stop-Script([string]$Pattern) {
@@ -10,6 +10,7 @@ function Stop-Script([string]$Pattern) {
 # The watcher first, so it can't open the rules window again.
 Stop-Script '*AppBlocker\block.ps1*'
 Stop-Script '*AppBlocker\rules.ps1*'
+Stop-Script '*AppBlocker\countdown.ps1*'
 
 # The kill switch icon. A lock that's already on stays saved and applies again when the blocker is turned back on.
 . (Join-Path $PSScriptRoot 'shortcut.ps1')
