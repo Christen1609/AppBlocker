@@ -35,7 +35,7 @@ The window only exists while the day's hours are on. If it's still open at 8pm i
 - **Trading Rules window and unlock button: on since 2026-11-02.** Tested end to end with a fake app, but not yet seen at a real 5:30pm.
 - **Review fixes (2026-11-03): running.** The blocker was restarted with them at 8:15am, after the tests were re-run and passed.
 - **Kill switch: built and tested 2026-11-10,** merged to `main` and running. Not yet pressed for real.
-- **Trade limit: built and tested 2026-11-27** on branch `trade-limit`. The blocker needs uninstall + install to load it, and the rebuilt cBot must be reinstalled in cTrader before it can count trades.
+- **Trade limit: built and tested 2026-11-27,** merged to `main` and pushed. The blocker needs uninstall + install to load it, and the rebuilt cBot must be reinstalled in cTrader before it can count trades.
 - **Ultrareview:** failed from the home folder because that git repo covers the whole home directory. It should work from this folder with `/code-review ultra`, but hasn't been run yet.
 
 ## Next steps
